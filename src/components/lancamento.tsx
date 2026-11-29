@@ -6,7 +6,6 @@ import {
   BotaoEnviar,
   CampoData,
   CampoMoeda,
-  CampoSelect,
   CampoTexto,
   Mensagem,
   useAcao,
@@ -74,6 +73,27 @@ function SeletorCategoria({
   )
 }
 
+const DICAS_REPETIR: Record<string, string> = {
+  nao: 'Lançado só uma vez.',
+  todo_mes: 'Despesas fixas entram na lista de recorrentes.',
+  parcelado: 'Ex.: compra no cartão em 6 vezes.',
+}
+
+function SeletorRepetir({ valor, aoMudar }: { valor: string; aoMudar: (valor: string) => void }) {
+  const id = useId()
+  return (
+    <div className="campo">
+      <label htmlFor={id}>Repetir</label>
+      <select id={id} name="repetir" value={valor} onChange={(evento) => aoMudar(evento.target.value)}>
+        <option value="nao">Não repetir</option>
+        <option value="todo_mes">Todo mês</option>
+        <option value="parcelado">Parcelado</option>
+      </select>
+      <span className="dica">{DICAS_REPETIR[valor]}</span>
+    </div>
+  )
+}
+
 function Formulario({
   categorias,
   mes,
@@ -82,6 +102,7 @@ function Formulario({
 }: PropsCategorias & { lancamento?: Lancamento; aoFechar: () => void }) {
   const { estado, formulario, pendente } = useAcao(salvarLancamento)
   const [dataPadrao, setDataPadrao] = useState('')
+  const [repetir, setRepetir] = useState('nao')
 
   useEffect(() => {
     setDataPadrao(dataPadraoPara(mes))
@@ -121,19 +142,20 @@ function Formulario({
             defaultValue={lancamento?.data ?? dataPadrao}
             required
           />
-          {lancamento ? null : (
-            <CampoSelect
-              name="repetir"
-              label="Repetir"
-              defaultValue="nao"
-              opcoes={[
-                { valor: 'nao', texto: 'Não repetir' },
-                { valor: 'todo_mes', texto: 'Todo mês' },
-              ]}
-              dica="Despesas fixas entram na lista de recorrentes."
-            />
-          )}
+          {lancamento ? null : <SeletorRepetir valor={repetir} aoMudar={setRepetir} />}
         </div>
+
+        {!lancamento && repetir === 'parcelado' ? (
+          <CampoTexto
+            name="parcelas"
+            label="Número de parcelas"
+            type="number"
+            inputMode="numeric"
+            defaultValue="2"
+            required
+            dica="Digite o valor total da compra. O app divide e lança uma parcela por mês, no mesmo dia."
+          />
+        ) : null}
 
         {lancamento?.recorrente_id ? (
           <p className="aviso aviso-info">
