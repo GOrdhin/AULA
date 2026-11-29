@@ -8,13 +8,14 @@ import { BotaoEnviar, CampoTexto } from '@/components/ui'
 export function FormularioLogin() {
   const router = useRouter()
   const parametros = useSearchParams()
-  const [email, setEmail] = useState('')
-  const [senha, setSenha] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [pendente, setPendente] = useState(false)
 
   async function entrar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const dados = new FormData(evento.currentTarget)
+    const email = String(dados.get('email') ?? '')
+    const senha = String(dados.get('senha') ?? '')
     setPendente(true)
     setErro(null)
 
@@ -63,21 +64,26 @@ export function FormularioLogin() {
 
 export function FormularioCadastro() {
   const router = useRouter()
-  const [nome, setNome] = useState('')
-  const [email, setEmail] = useState('')
-  const [senha, setSenha] = useState('')
-  const [confirmacao, setConfirmacao] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [pendente, setPendente] = useState(false)
 
   async function cadastrar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const dados = new FormData(evento.currentTarget)
+    const nome = String(dados.get('nome') ?? '')
+    const email = String(dados.get('email') ?? '')
+    const senha = String(dados.get('senha') ?? '')
+    const confirmacao = String(dados.get('confirmacao') ?? '')
     setErro(null)
     setAviso(null)
 
     if (senha.length < 6) {
       setErro('A senha precisa ter pelo menos 6 caracteres.')
+      return
+    }
+    if (!/[a-z]/.test(senha) || !/[A-Z]/.test(senha) || !/\d/.test(senha) || !/[^A-Za-z0-9]/.test(senha)) {
+      setErro('A senha precisa ter letra minúscula, letra maiúscula, número e símbolo (ex.: !@#$).')
       return
     }
     if (senha !== confirmacao) {
@@ -97,7 +103,7 @@ export function FormularioCadastro() {
       setErro(
         error.message.includes('already registered')
           ? 'Já existe uma conta com este e-mail.'
-          : 'Não foi possível criar a conta. Tente de novo.',
+          : `Não foi possível criar a conta: ${error.message}`,
       )
       setPendente(false)
       return
@@ -139,6 +145,7 @@ export function FormularioCadastro() {
         required
         autoComplete="new-password"
         placeholder="mínimo 6 caracteres"
+        dica="Use letra minúscula, maiúscula, número e símbolo."
       />
       <CampoTexto
         name="confirmacao"
