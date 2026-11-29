@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano de Gastos — preview do painel</title>
+<style>
+  /* ─────────────────────────────────────────────────────────────
+     Linguagem visual: "caderneta de cupons"
+     • papel frio (nunca creme), tinta verde-escura
+     • bordas de 1px no lugar de sombras — aparência de papel impresso
+     • raios pequenos (3–4px): nada de cards com sombra igual
+     • leaders pontilhados nas listas, como cupom fiscal
+     • envelope vertical que enche conforme o gasto
+     ───────────────────────────────────────────────────────────── */
+  :root{
+    --tinta:#16211E; --tinta-2:#55645F; --tinta-3:#8A9995;
+    --papel:#EDF1EF; --branco:#FFFFFF; --linha:#DCE3E0; --linha-2:#EDF1EF;
+    --petroleo:#0F6E63; --petroleo-2:#0A5249; --petroleo-luz:#DCEDE9;
+    --ocre:#8F6410; --ocre-luz:#F6EBD6; --carmim:#A32F2A; --carmim-luz:#F8E3E1;
+    --display:"Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+    --texto:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+    --raio:4px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--papel); color:var(--tinta);
+    font-family:var(--texto); font-size:15px; line-height:1.5;
+    font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:var(--display); font-weight:700; letter-spacing:-.02em; margin:0}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px 80px}
+
+  /* ── topbar ─────────────────────────────────────────────── */
+  .topbar{
+    position:sticky;top:0;z-index:20;background:rgba(237,241,239,.9);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--linha);
+  }
+  .topbar-in{max-width:1240px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:20px}
+  .marca{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.02em}
+  .marca svg{width:22px;height:22px;flex:none}
+  .mes{display:flex;align-items:center;gap:2px;border:1px solid var(--linha);background:var(--branco);border-radius:var(--raio);padding:3px}
+  .mes button{border:0;background:none;cursor:pointer;color:var(--tinta-2);width:26px;height:26px;border-radius:3px;font-size:15px;line-height:1}
+  .mes button:hover{background:var(--linha-2)}
+  .mes span{min-width:132px;text-align:center;font-weight:600;font-size:14px;color:var(--tinta)}
+  .mes select{
+    border:0;background:none;font-family:var(--texto);font-weight:600;font-size:14px;
+    color:var(--tinta);padding:0 6px;min-width:158px;cursor:pointer;border-radius:3px;
+  }
+  .mes select:hover{background:var(--linha-2)}
+  .topbar .flex-1{flex:1}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;cursor:pointer;
+    font-family:var(--texto);font-size:14px;font-weight:600;border-radius:var(--raio);padding:8px 14px;
+  }
+  .btn-primario{background:var(--petroleo);color:#fff}
+  .btn-primario:hover{background:var(--petroleo-2)}
+  .btn-ghost{background:var(--branco);border-color:var(--linha);color:var(--tinta)}
+  .btn-ghost:hover{border-color:#C3D0CC}
+  .btn svg{width:15px;height:15px}
+
+  /* ── grade do topo ──────────────────────────────────────── */
+  .hero{display:grid;grid-template-columns:358px 1fr;gap:28px;margin-top:28px;align-items:start}
+  .card{background:var(--branco);border:1px solid var(--linha);border-radius:var(--raio)}
+
+  /* cupom do mês: recorte perfurado no rodapé */
+  .cupom{position:relative;padding:22px 22px 26px}
+  .cupom::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:9px;
+    background:radial-gradient(circle at 9px 0,transparent 8px,var(--papel) 8px);
+    background-size:18px 18px;background-repeat:repeat-x;
+  }
+  .cupom h2{font-size:13px;font-weight:600;color:var(--tinta-2);letter-spacing:.02em;text-transform:none}
+  .recorte{height:1px;margin:16px 0;border-top:1px dashed var(--linha)}
+  .linha-resumo{display:flex;align-items:baseline;justify-content:space-between;padding:7px 0;font-size:14px}
+  .linha-resumo .rot{color:var(--tinta-2)}
+  .linha-resumo .val{font-weight:600}
+  .linha-resumo.total{border-top:1px dashed var(--linha);margin-top:6px;padding-top:12px;font-size:16px}
+  .linha-resumo.total .rot{color:var(--tinta);font-weight:600}
+  .linha-resumo.total .val{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .pos{color:var(--petroleo)} .neg{color:var(--carmim)}
+
+  /* bloco do saldo — número herói */
+  .saldo{padding:26px 26px 22px}
+  .saldo .rot{font-size:13px;color:var(--tinta-2);font-weight:600}
+  .saldo .num{font-family:var(--display);font-size:clamp(34px,4.4vw,50px);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:6px 0 2px}
+  .saldo .nota{color:var(--tinta-2);font-size:13.5px}
+  .grafico{margin-top:20px;padding-top:14px;border-top:1px solid var(--linha-2)}
+  .grafico-titulo{font-size:12px;color:var(--tinta-3);margin-bottom:6px}
+  .grafico svg{width:100%;height:auto;display:block}
+  .g-bar{fill:#CFDAD6}
+  .g-bar.atual{fill:var(--petroleo)}
+  .g-v{font-size:11px;fill:var(--tinta-3);text-anchor:middle;font-family:var(--texto)}
+  .g-m{font-size:11.5px;fill:var(--tinta-3);text-anchor:middle;font-family:var(--texto)}
+  .g-base{stroke:var(--linha);stroke-width:1}
+
+  /* ── envelopes ──────────────────────────────────────────── */
+  .sec{margin-top:36px}
+  .sec-cab{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .sec-cab h3{font-size:19px}
+  .sec-cab p{margin:0;color:var(--tinta-2);font-size:13.5px}
+  .env-wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .env{background:var(--branco);border:1px solid var(--linha);border-radius:var(--raio);padding:14px}
+  .env-top{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--tinta)}
+  .ponto{width:8px;height:8px;border-radius:2px;flex:none}
+  .env-janela{position:relative;height:84px;margin:12px 0 10px;background-color:#F2F5F4;border:1px solid var(--linha);border-radius:3px;overflow:hidden}
+  .env-cheio{position:absolute;left:0;right:0;bottom:0;transition:height .3s}
+  .env-cheio::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.55)}
+  /* estouro de limite ganha hachura: o estado é lido na forma, não só no texto */
+  .env-estourado .env-janela{border-color:var(--carmim)}
+  .env-estourado .env-cheio{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.42) 0 4px,transparent 4px 9px)}
+  .env-gasto{font-weight:600;font-size:15px}
+  .env-lim{font-size:12.5px;color:var(--tinta-2);margin-top:1px}
+  .env-aviso{margin-top:8px;font-size:11.5px;font-weight:600;color:var(--ocre)}
+  .env-estourado .env-aviso{color:var(--carmim)}
+
+  /* ── corpo: lançamentos + metas ──────────────────────────── */
+  .corpo{display:grid;grid-template-columns:1fr 352px;gap:28px;margin-top:36px;align-items:start}
+  .abas{display:flex;gap:2px;margin-bottom:12px}
+  .aba{border:1px solid transparent;background:none;cursor:pointer;font-family:var(--texto);font-size:13.5px;color:var(--tinta-2);padding:6px 11px;border-radius:3px}
+  .aba[aria-selected="true"]{background:var(--branco);border-color:var(--linha);color:var(--tinta);font-weight:600}
+  .cupom-lista{padding:6px 22px 18px}
+  .lanc{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--linha-2)}
+  .lanc:last-child{border-bottom:0}
+  .lanc .dia{width:38px;text-align:center;font-size:12px;color:var(--tinta-3);flex:none}
+  .lanc .dia b{display:block;font-size:15px;color:var(--tinta);font-weight:600}
+  .lanc .info{flex:1;min-width:0}
+  .lanc .desc{font-weight:600;font-size:14.5px}
+  .lanc .cat{font-size:12.5px;color:var(--tinta-2);display:flex;align-items:center;gap:6px;margin-top:1px}
+  .leaders{flex:1;border-bottom:1px dotted var(--linha);margin:0 10px;transform:translateY(-4px);min-width:20px}
+  .lanc .val{font-weight:600;font-size:14.5px;white-space:nowrap}
+  .lanc .val.receita{color:var(--petroleo)}
+  .tag-rec{font-size:10.5px;font-weight:600;color:var(--tinta-2);border:1px solid var(--linha);border-radius:2px;padding:0 5px;line-height:16px}
+
+  .painel{padding:18px}
+  .painel + .painel{margin-top:16px}
+  .painel h4{font-family:var(--display);font-size:15px;margin:0 0 3px;font-weight:700}
+  .painel .sub{color:var(--tinta-2);font-size:12.5px;margin:0 0 14px}
+  .meta-item{padding:11px 0;border-bottom:1px solid var(--linha-2)}
+  .meta-item:last-child{border-bottom:0}
+  .meta-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .meta-nome{font-weight:600;font-size:14px}
+  .meta-val{font-size:12.5px;color:var(--tinta-2);white-space:nowrap}
+  .trilha{height:5px;background-color:#EDF1EF;border-radius:2px;margin-top:7px;overflow:hidden}
+  .trilha i{display:block;height:100%;background:var(--petroleo);border-radius:2px}
+  .trilha i.ouro{background:#C08A2E}
+  .meta-prazo{font-size:11.5px;color:var(--tinta-3);margin-top:5px}
+  .rec-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha-2)}
+  .rec-item:last-child{border-bottom:0}
+  .rec-dia{width:30px;height:30px;border-radius:3px;background:var(--papel);border:1px solid var(--linha);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--tinta-2);flex:none}
+
+  /* ── modal ──────────────────────────────────────────────── */
+  .fundo{position:fixed;inset:0;background:rgba(22,33,30,.45);display:none;place-items:center;padding:20px;z-index:60}
+  .fundo.aberto{display:grid}
+  .modal{background:var(--branco);border-radius:var(--raio);width:100%;max-width:460px;border:1px solid var(--linha)}
+  .modal-cab{padding:18px 20px;border-bottom:1px solid var(--linha);display:flex;justify-content:space-between;align-items:center}
+  .modal-cab h3{font-size:17px}
+  .modal-corpo{padding:18px 20px;display:grid;gap:14px}
+  .campo{display:grid;gap:6px}
+  .campo label{font-size:12.5px;font-weight:600;color:var(--tinta-2)}
+  .campo input,.campo select{font-family:var(--texto);font-size:14.5px;padding:9px 11px;border:1px solid var(--linha);border-radius:var(--raio);background-color:#fff;color:var(--tinta)}
+  .campo input:focus,.campo select:focus{outline:2px solid var(--petroleo);outline-offset:-1px;border-color:var(--petroleo)}
+  .campo-din{display:flex;align-items:center;gap:8px;border:1px solid var(--linha);border-radius:var(--raio);padding:0 11px;background-color:#fff}
+  .campo-din span{color:var(--tinta-3)}
+  .campo-din input{border:0;padding:9px 0;width:100%}
+  .campo-din input:focus{outline:none}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-pe{padding:14px 20px;border-top:1px solid var(--linha);display:flex;justify-content:flex-end;gap:8px;background-color:#FBFCFC}
+
+  .vazio{border:1px dashed var(--linha);border-radius:var(--raio);padding:26px;text-align:center;color:var(--tinta-2);background:var(--branco)}
+  .vazio b{display:block;color:var(--tinta);font-family:var(--display);font-size:16px;margin-bottom:4px}
+
+  @media (max-width:1080px){
+    .hero{grid-template-columns:1fr}
+    .corpo{grid-template-columns:1fr}
+    .env-wrap{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (max-width:680px){
+    .wrap{padding:0 16px 72px}
+    .topbar-in{padding:11px 16px;flex-wrap:wrap;gap:10px}
+    .env-wrap{grid-template-columns:repeat(2,1fr)}
+    .saldo .num{font-size:36px}
+    .btn-primario span{display:none}
+    .lanc .dia{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="marca">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2.5" y="5.5" width="19" height="13" rx="2" stroke="#0F6E63" stroke-width="1.6"/>
+        <path d="M3 7.5 12 13.5 21 7.5" stroke="#0F6E63" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      Plano de Gastos
+    </div>
+    <div class="mes">
+      <button aria-label="Mês anterior">‹</button>
+      <select aria-label="Escolher o mês">
+        <optgroup label="2025">
+          <option>Outubro 2025</option>
+          <option>Novembro 2025</option>
+          <option>Dezembro 2025</option>
+        </optgroup>
+        <optgroup label="2026">
+          <option>Janeiro 2026</option>
+          <option>Fevereiro 2026</option>
+          <option>Março 2026</option>
+          <option>Abril 2026</option>
+          <option>Maio 2026</option>
+          <option>Junho 2026</option>
+          <option>Julho 2026</option>
+          <option>Agosto 2026</option>
+          <option>Setembro 2026</option>
+          <option>Outubro 2026</option>
+          <option selected>Novembro 2026</option>
+          <option>Dezembro 2026</option>
+          <option>Janeiro 2027</option>
+          <option>Fevereiro 2027</option>
+          <option>Março 2027</option>
+          <option>Abril 2027</option>
+        </optgroup>
+      </select>
+      <button aria-label="Próximo mês">›</button>
+    </div>
+    <div class="flex-1"></div>
+    <button class="btn btn-primario" onclick="document.getElementById('fundo').classList.add('aberto')">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Novo lançamento</span>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ── topo: cupom do mês + saldo ───────────────────────── -->
+  <section class="hero">
+    <div class="card cupom">
+      <h2>Cupom de novembro</h2>
+      <div class="recorte"></div>
+      <div class="linha-resumo"><span class="rot">Receitas</span><span class="val pos">R$ 4.200,00</span></div>
+      <div class="linha-resumo"><span class="rot">Despesas</span><span class="val">R$ 3.161,90</span></div>
+      <div class="linha-resumo"><span class="rot">Orçamento total</span><span class="val">R$ 4.400,00</span></div>
+      <div class="recorte"></div>
+      <div class="linha-resumo total"><span class="rot">Saldo do mês</span><span class="val pos">R$ 1.038,10</span></div>
+      <div class="linha-resumo"><span class="rot">Gasto do orçamento</span><span class="val">72%</span></div>
+    </div>
+
+    <div class="card saldo">
+      <div class="rot">Saldo disponível em novembro</div>
+      <div class="num">R$ 1.038,10</div>
+      <div class="nota">Sobram R$ 1.238,10 do orçamento previsto — você está 6% abaixo do planejado.</div>
+      <div class="grafico">
+        <div class="grafico-titulo">Saldo · últimos 6 meses</div>
+        <svg viewBox="0 0 620 126" role="img" aria-label="Saldo dos últimos seis meses: junho 820, julho 1.140, agosto 940, setembro 1.320, outubro 1.080, novembro 1.038">
+          <line class="g-base" x1="0" y1="100" x2="620" y2="100"/>
+          <rect class="g-bar" x="4" y="62" width="58" height="38" rx="2"/>
+          <text class="g-v" x="33" y="55">820</text>
+          <text class="g-m" x="33" y="116">Jun</text>
+          <rect class="g-bar" x="115" y="48" width="58" height="52" rx="2"/>
+          <text class="g-v" x="144" y="41">1.140</text>
+          <text class="g-m" x="144" y="116">Jul</text>
+          <rect class="g-bar" x="226" y="57" width="58" height="43" rx="2"/>
+          <text class="g-v" x="255" y="50">940</text>
+          <text class="g-m" x="255" y="116">Ago</text>
+          <rect class="g-bar" x="336" y="40" width="58" height="60" rx="2"/>
+          <text class="g-v" x="365" y="33">1.320</text>
+          <text class="g-m" x="365" y="116">Set</text>
+          <rect class="g-bar" x="447" y="51" width="58" height="49" rx="2"/>
+          <text class="g-v" x="476" y="44">1.080</text>
+          <text class="g-m" x="476" y="116">Out</text>
+          <rect class="g-bar atual" x="558" y="53" width="58" height="47" rx="2"/>
+          <text class="g-v" x="587" y="46">1.038</text>
+          <text class="g-m" x="587" y="116">Nov</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── envelopes ────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="sec-cab">
+      <h3>Envelopes</h3>
+      <p>quanto ainda está disponível em cada categoria</p>
+    </div>
+    <div class="env-wrap">
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#2E5C8A"></span>Moradia</div>
+        <div class="env-janela"><div class="env-cheio" style="height:69%;background-color:#2E5C8A"></div></div>
+        <div class="env-gasto">R$ 1.240,00</div>
+        <div class="env-lim">de R$ 1.800,00 · 69%</div>
+      </div>
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#4C7A42"></span>Mercado</div>
+        <div class="env-janela"><div class="env-cheio" style="height:49%;background-color:#4C7A42"></div></div>
+        <div class="env-gasto">R$ 486,30</div>
+        <div class="env-lim">de R$ 1.000,00 · 49%</div>
+      </div>
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#8C6D1F"></span>Transporte</div>
+        <div class="env-janela"><div class="env-cheio" style="height:63%;background-color:#8C6D1F"></div></div>
+        <div class="env-gasto">R$ 312,80</div>
+        <div class="env-lim">de R$ 500,00 · 63%</div>
+      </div>
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#22757F"></span>Contas</div>
+        <div class="env-janela"><div class="env-cheio" style="height:88%;background-color:#22757F"></div></div>
+        <div class="env-gasto">R$ 618,40</div>
+        <div class="env-lim">de R$ 700,00 · 88%</div>
+        <div class="env-aviso">R$ 81,60 restantes</div>
+      </div>
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#A33B3B"></span>Saúde</div>
+        <div class="env-janela"><div class="env-cheio" style="height:24%;background-color:#A33B3B"></div></div>
+        <div class="env-gasto">R$ 96,00</div>
+        <div class="env-lim">de R$ 400,00 · 24%</div>
+      </div>
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#B25C33"></span>Lazer</div>
+        <div class="env-janela"><div class="env-cheio" style="height:64%;background-color:#B25C33"></div></div>
+        <div class="env-gasto">R$ 289,50</div>
+        <div class="env-lim">de R$ 450,00 · 64%</div>
+      </div>
+      <div class="env">
+        <div class="env-top"><span class="ponto" style="background:#6B4E8C"></span>Educação</div>
+        <div class="env-janela"><div class="env-cheio" style="height:0%;background-color:#6B4E8C"></div></div>
+        <div class="env-gasto">R$ 0,00</div>
+        <div class="env-lim">de R$ 300,00 · 0%</div>
+      </div>
+      <div class="env env-estourado">
+        <div class="env-top"><span class="ponto" style="background:#A64A78"></span>Assinaturas</div>
+        <div class="env-janela"><div class="env-cheio" style="height:100%;background-color:#A64A78"></div></div>
+        <div class="env-gasto">R$ 158,90</div>
+        <div class="env-lim">de R$ 150,00 · 106%</div>
+        <div class="env-aviso">estourou em R$ 8,90</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── lançamentos + metas ───────────────────────────────── -->
+  <section class="corpo">
+    <div>
+      <div class="sec-cab">
+        <h3>Lançamentos</h3>
+        <p>14 registros em novembro</p>
+      </div>
+      <div class="abas">
+        <button class="aba" aria-selected="true">Todos</button>
+        <button class="aba" aria-selected="false">Despesas</button>
+        <button class="aba" aria-selected="false">Receitas</button>
+        <button class="aba" aria-selected="false">Recorrentes</button>
+      </div>
+      <div class="card cupom-lista">
+        <div class="lanc">
+          <div class="dia"><b>20</b>nov</div>
+          <div class="info"><div class="desc">Restaurante</div><div class="cat"><span class="ponto" style="background:#B25C33"></span>Lazer</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 92,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>18</b>nov</div>
+          <div class="info"><div class="desc">Corrida para o trabalho</div><div class="cat"><span class="ponto" style="background:#8C6D1F"></span>Transporte</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 100,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>16</b>nov</div>
+          <div class="info"><div class="desc">Internet</div><div class="cat"><span class="ponto" style="background:#22757F"></span>Contas <span class="tag-rec">recorrente</span></div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 120,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>15</b>nov</div>
+          <div class="info"><div class="desc">Supermercado</div><div class="cat"><span class="ponto" style="background:#4C7A42"></span>Mercado</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 300,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>13</b>nov</div>
+          <div class="info"><div class="desc">Academia</div><div class="cat"><span class="ponto" style="background:#B25C33"></span>Lazer <span class="tag-rec">recorrente</span></div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 200,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>12</b>nov</div>
+          <div class="info"><div class="desc">Projeto de freela</div><div class="cat"><span class="ponto" style="background:#0F6E63"></span>Receita</div></div>
+          <div class="leaders"></div>
+          <div class="val receita">R$ 800,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>11</b>nov</div>
+          <div class="info"><div class="desc">Farmácia</div><div class="cat"><span class="ponto" style="background:#A33B3B"></span>Saúde</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 96,00</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>9</b>nov</div>
+          <div class="info"><div class="desc">Combustível</div><div class="cat"><span class="ponto" style="background:#8C6D1F"></span>Transporte</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 212,80</div>
+        </div>
+        <div class="lanc">
+          <div class="dia"><b>5</b>nov</div>
+          <div class="info"><div class="desc">Salário</div><div class="cat"><span class="ponto" style="background:#0F6E63"></span>Receita <span class="tag-rec">recorrente</span></div></div>
+          <div class="leaders"></div>
+          <div class="val receita">R$ 3.400,00</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card painel">
+        <h4>Metas de economia</h4>
+        <p class="sub">quanto já foi guardado de cada objetivo</p>
+        <div class="meta-item">
+          <div class="meta-cab"><span class="meta-nome">Reserva de emergência</span><span class="meta-val">R$ 8.400 / R$ 12.000</span></div>
+          <div class="trilha"><i style="width:70%"></i></div>
+          <div class="meta-prazo">70% · faltam R$ 3.600,00 · sem prazo</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-cab"><span class="meta-nome">Viagem no fim do ano</span><span class="meta-val">R$ 3.720 / R$ 6.000</span></div>
+          <div class="trilha"><i class="ouro" style="width:62%"></i></div>
+          <div class="meta-prazo">62% · faltam R$ 2.280,00 · até dez/2026</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-cab"><span class="meta-nome">Notebook novo</span><span class="meta-val">R$ 1.150 / R$ 4.500</span></div>
+          <div class="trilha"><i style="width:26%"></i></div>
+          <div class="meta-prazo">26% · faltam R$ 3.350,00 · até mar/2027</div>
+        </div>
+      </div>
+
+      <div class="card painel">
+        <h4>Despesas recorrentes</h4>
+        <p class="sub">lançadas automaticamente todo mês</p>
+        <div class="rec-item">
+          <div class="rec-dia">01</div>
+          <div class="info"><div class="desc">Aluguel</div><div class="cat"><span class="ponto" style="background:#2E5C8A"></span>Moradia</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 1.240,00</div>
+        </div>
+        <div class="rec-item">
+          <div class="rec-dia">10</div>
+          <div class="info"><div class="desc">Academia</div><div class="cat"><span class="ponto" style="background:#B25C33"></span>Lazer</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 200,00</div>
+        </div>
+        <div class="rec-item">
+          <div class="rec-dia">15</div>
+          <div class="info"><div class="desc">Internet</div><div class="cat"><span class="ponto" style="background:#22757F"></span>Contas</div></div>
+          <div class="leaders"></div>
+          <div class="val">R$ 120,00</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- exemplo de estado vazio -->
+  <section class="sec" style="max-width:520px">
+    <div class="sec-cab"><h3>Sem lançamentos</h3></div>
+    <div class="vazio">
+      <b>Nada lançado em dezembro ainda</b>
+      Registre o primeiro gasto do mês ou ajuste o mês no topo.
+    </div>
+  </section>
+</div>
+
+<!-- ── modal de novo lançamento ─────────────────────────────── -->
+<div class="fundo" id="fundo" onclick="if(event.target===this)this.classList.remove('aberto')">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Novo lançamento">
+    <div class="modal-cab"><h3>Novo lançamento</h3><button class="btn btn-ghost" onclick="document.getElementById('fundo').classList.remove('aberto')">Fechar</button></div>
+    <div class="modal-corpo">
+      <div class="campo">
+        <label for="d">Descrição</label>
+        <input id="d" placeholder="Ex.: Supermercado do mês" value="Supermercado">
+      </div>
+      <div class="campo">
+        <label for="v">Valor</label>
+        <div class="campo-din"><span>R$</span><input id="v" value="186,30" inputmode="decimal"></div>
+      </div>
+      <div class="duas">
+        <div class="campo">
+          <label for="c">Categoria</label>
+          <select id="c"><option>Mercado</option><option>Moradia</option><option>Transporte</option><option>Lazer</option></select>
+        </div>
+        <div class="campo">
+          <label for="t">Tipo</label>
+          <select id="t"><option>Despesa</option><option>Receita</option></select>
+        </div>
+      </div>
+      <div class="duas">
+        <div class="campo">
+          <label for="dt">Data</label>
+          <input id="dt" value="21/11/2026">
+        </div>
+        <div class="campo">
+          <label for="r">Repetir</label>
+          <select id="r"><option>Não repetir</option><option>Todo mês</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-pe">
+      <button class="btn btn-ghost" onclick="document.getElementById('fundo').classList.remove('aberto')">Cancelar</button>
+      <button class="btn btn-primario">Salvar lançamento</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // apenas para o preview: garante que a página abra no topo
+  window.addEventListener('load', function(){ window.scrollTo(0, 0); });
+</script>
+</body>
+</html>
