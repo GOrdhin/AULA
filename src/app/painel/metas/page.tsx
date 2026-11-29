@@ -33,9 +33,10 @@ export default async function PaginaMetas() {
 
       <section className="sec">
         {metas.length > 0 ? (
-          <div className="sec-cab">
+          <div className="sec-cab metas-cab">
             <h3>
-              {formatarMoeda(guardado)} guardados de {formatarMoeda(alvo)}
+              <b>{formatarMoeda(guardado)}</b>
+              <span>guardados de {formatarMoeda(alvo)}</span>
             </h3>
             <p>
               {metas.filter((meta) => meta.concluida).length} de {metas.length} concluídas
