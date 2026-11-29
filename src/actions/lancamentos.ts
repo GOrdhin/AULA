@@ -6,6 +6,32 @@ import { paraNumero, paraValorBanco } from '@/lib/money'
 import { mensagemAmigavel } from '@/lib/erros'
 import type { ResultadoAcao } from '@/lib/types'
 
+const MIN_PARCELAS = 2
+const MAX_PARCELAS = 48
+
+/** Divide em centavos; o resto da divisão fica na primeira parcela, como na fatura. */
+function dividirEmParcelas(total: number, parcelas: number): string[] {
+  const centavos = Math.round(total * 100)
+  const base = Math.floor(centavos / parcelas)
+  const resto = centavos - base * parcelas
+  return Array.from({ length: parcelas }, (_, indice) =>
+    ((indice === 0 ? base + resto : base) / 100).toFixed(2),
+  )
+}
+
+/** "2026-01-31" + 1 mês -> "2026-02-28": o dia é limitado ao fim do mês. */
+function somarMeses(data: string, meses: number): string {
+  const ano = Number(data.slice(0, 4))
+  const mes = Number(data.slice(5, 7)) - 1 + meses
+  const dia = Number(data.slice(8, 10))
+  const anoFinal = ano + Math.floor(mes / 12)
+  const mesFinal = mes % 12
+  const ultimoDia = new Date(Date.UTC(anoFinal, mesFinal + 1, 0)).getUTCDate()
+  return `${anoFinal}-${String(mesFinal + 1).padStart(2, '0')}-${String(
+    Math.min(dia, ultimoDia),
+  ).padStart(2, '0')}`
+}
+
 type Validacao =
   | { ok: false; erro: string }
   | { ok: true; descricao: string; valor: number; data: string; categoriaId: string }
@@ -105,6 +131,34 @@ export async function salvarLancamento(
 
     revalidatePath('/painel', 'page')
     revalidatePath('/painel/recorrentes', 'page')
+    return { ok: true }
+  }
+
+  // ── compra parcelada ────────────────────────────────────────────────────
+  if (repetir === 'parcelado') {
+    const parcelas = Number(formData.get('parcelas') ?? '')
+    if (!Number.isInteger(parcelas) || parcelas < MIN_PARCELAS || parcelas > MAX_PARCELAS) {
+      return {
+        ok: false,
+        erro: `Informe de ${MIN_PARCELAS} a ${MAX_PARCELAS} parcelas.`,
+      }
+    }
+
+    const valores = dividirEmParcelas(valor, parcelas)
+    const linhas = valores.map((valorParcela, indice) => ({
+      plano_id: categoria.plano_id,
+      categoria_id: categoria.id,
+      usuario_id: user.id,
+      descricao: `${descricao} (${indice + 1}/${parcelas})`,
+      valor: valorParcela,
+      tipo: categoria.tipo,
+      data: somarMeses(data, indice),
+    }))
+
+    const { error } = await supabase.from('lancamentos').insert(linhas)
+    if (error) return { ok: false, erro: mensagemAmigavel(error.message) }
+
+    revalidatePath('/painel', 'page')
     return { ok: true }
   }
 
