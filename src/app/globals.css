@@ -1205,9 +1205,24 @@ button {
     padding: 0 16px 72px;
   }
   .topo-linha {
-    padding: 11px 16px;
-    flex-wrap: wrap;
-    gap: 10px;
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .marca {
+    font-size: 15px;
+    gap: 7px;
+    flex: none;
+  }
+  .topo-linha .menu {
+    min-width: 0;
+  }
+  .topo-linha .menu > summary {
+    display: block;
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 6px 10px;
+    font-size: 13px;
   }
   .abas-topo {
     padding: 0 16px;
