@@ -37,14 +37,18 @@ function CartaoMeta({ meta, planoId }: { meta: Meta; planoId: string }) {
 
   const prazo = meta.prazo ? formatarDataCurta(meta.prazo) : null
   const prazoTexto =
-    prazo && meta.prazo ? ` · até ${prazo.dia}/${prazo.mes}/${meta.prazo.slice(0, 4)}` : ''
+    prazo && meta.prazo ? `até ${prazo.dia}/${prazo.mes}/${meta.prazo.slice(0, 4)}` : null
 
   return (
-    <div className="card">
+    <div className="card meta-card">
       <div className="meta-cab">
         <span className="meta-nome">{meta.nome}</span>
+
+        <div className="leaders" />
+
         <span className="meta-val">
-          {formatarMoeda(guardado)} / {formatarMoeda(alvo)}
+          <b>{formatarMoeda(guardado)}</b>
+          <i>de {formatarMoeda(alvo)}</i>
         </span>
       </div>
 
@@ -52,13 +56,26 @@ function CartaoMeta({ meta, planoId }: { meta: Meta; planoId: string }) {
         <i className={percentual >= 80 ? 'ouro' : ''} style={{ width: `${percentual}%` }} />
       </div>
 
-      <div className="meta-prazo">
-        {Math.round(percentual)}% · faltam {formatarMoeda(falta)}
-        {prazoTexto}
-        {meta.concluida ? ' · meta batida' : ''}
+      <div className="meta-pe">
+        <span className="meta-percentual">{Math.round(percentual)}%</span>
+
+        {meta.concluida ? (
+          <span className="meta-selo">Meta batida</span>
+        ) : (
+          <span className="meta-falta">faltam {formatarMoeda(falta)}</span>
+        )}
+
+        {prazoTexto ? (
+          <>
+            <div className="leaders" />
+            <span className="meta-prazo-chip">{prazoTexto}</span>
+          </>
+        ) : null}
       </div>
 
-      <div className="linha-flex" style={{ marginTop: 14 }}>
+      <div className="recorte" />
+
+      <div className="linha-flex meta-acoes">
         <GuardarMeta meta={meta} />
         <div className="empurra" />
         <DialogoMeta
@@ -102,42 +119,44 @@ function GuardarMeta({ meta }: { meta: Meta }) {
   }
 
   return (
-    <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <select
-        className="seletor"
-        value={operacao}
-        onChange={(evento) => setOperacao(evento.target.value as 'somar' | 'subtrair')}
-        aria-label={`Operação na meta ${meta.nome}`}
-      >
-        <option value="somar">Guardar</option>
-        <option value="subtrair">Resgatar</option>
-      </select>
+    <div className="meta-guardar">
+      <div className="meta-guardar-linha">
+        <select
+          className="seletor"
+          value={operacao}
+          onChange={(evento) => setOperacao(evento.target.value as 'somar' | 'subtrair')}
+          aria-label={`Operação na meta ${meta.nome}`}
+        >
+          <option value="somar">Guardar</option>
+          <option value="subtrair">Resgatar</option>
+        </select>
 
-      <div className="campo-din" style={{ width: 130 }}>
-        <span>R$</span>
-        <input
-          value={valor}
-          onChange={(evento) => setValor(evento.target.value)}
-          placeholder="0,00"
-          inputMode="decimal"
-          aria-label={`Valor para ${meta.nome}`}
-        />
+        <div className="campo-din meta-valor-campo">
+          <span>R$</span>
+          <input
+            value={valor}
+            onChange={(evento) => setValor(evento.target.value)}
+            placeholder="0,00"
+            inputMode="decimal"
+            aria-label={`Valor para ${meta.nome}`}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primario btn-pequeno"
+          onClick={registrar}
+          disabled={ocupado}
+        >
+          {ocupado ? '…' : 'Registrar'}
+        </button>
       </div>
 
-      <button
-        type="button"
-        className="btn btn-primario btn-pequeno"
-        onClick={registrar}
-        disabled={ocupado}
-      >
-        {ocupado ? '…' : 'Registrar'}
-      </button>
-
       {aviso ? (
-        <span className="dica" style={aviso.ok ? undefined : { color: 'var(--carmim)' }}>
+        <p className={`meta-msg ${aviso.ok ? 'ok' : 'erro'}`} role="status">
           {aviso.texto}
-        </span>
+        </p>
       ) : null}
-    </span>
+    </div>
   )
 }
